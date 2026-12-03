@@ -1,0 +1,6 @@
+{
+  // Static site on Cloudflare Workers (static assets). Deploy: wrangler deploy
+  "name": "acircleofsky",
+  "compatibility_date": "2026-11-29",
+  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+}
