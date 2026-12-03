@@ -2,8 +2,8 @@
 
 Each step, random pairs meet. A fair coin decides who wins. The stake is a fraction `f`
 of the POORER agent's wealth, so nobody can lose more than they have. Optional:
-  tax:  each step, a fraction `tax` of every agent's wealth is collected and shared equally
-  bias: the richer agent wins with probability 0.5 + bias * (wealth gap / total) (advantage of the rich)
+  tax:  each step (one round of trades, a "day"), a fraction `tax` of every agent's wealth is collected and shared equally
+  bias: the richer agent wins with probability 0.5 + bias * (wealth gap / total) * n / 2, clipped to [0, 1]
 
 Run:  python sim/yardsale.py  → out/sim/yardsale_<variant>.json + a summary print
 """

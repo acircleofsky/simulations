@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The yard-sale model: a fair coin, 100 creatures</title>
+<meta name="description" content="Run the yard-sale model of wealth inequality in your browser: every trade is a fair coin flip, and wealth still ends up with one creature. Try a wealth tax or an edge for the rich.">
+<meta property="og:title" content="A fair coin, and one creature ends up with almost everything">
+<meta property="og:description" content="The yard-sale model of wealth inequality, running in your browser. Try a wealth tax or an edge for the rich.">
+<meta property="og:image" content="https://acircleofsky.github.io/001-yard-sale/og.jpg">
+<meta property="og:url" content="https://acircleofsky.github.io/001-yard-sale/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg:#16152a; --panel:#211f3a; --ink:#f3e9dc; --dim:#a9a2b8; --orb:#ffaa3c; --hot:#ff7a3c; --cool:#8faac0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:1.6rem; margin:.2em 0 .1em; letter-spacing:.01em; }
+  .lede { color:var(--dim); margin:0 0 16px; max-width:62ch; }
+  .grid { display:grid; grid-template-columns: 1.15fr 1fr; gap:16px; align-items:start; }
+  @media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border-radius:12px; padding:14px; }
+  canvas { width:100%; display:block; }
+  #island { aspect-ratio:1/1; }
+  #chart { aspect-ratio:16/10; }
+  .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:0 0 10px; }
+  .stat { background:#1a1930; border-radius:8px; padding:8px 10px; }
+  .stat b { display:block; font-size:1.45rem; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--dim); font-size:.85rem; }
+  .ctl { display:grid; grid-template-columns: 9.5em 1fr 4.2em; align-items:center; gap:8px; margin:6px 0; font-size:.95rem; }
+  .ctl output { text-align:right; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--orb); }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { background:#34305a; color:var(--ink); border:0; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button.primary { background:var(--orb); color:#1b1420; font-weight:600; }
+  .watch { display:inline-block; margin:0 0 16px; background:#34305a; color:var(--ink); text-decoration:none; padding:7px 12px; border-radius:8px; font-size:.95rem; }
+  .note { color:var(--dim); font-size:.9rem; max-width:70ch; }
+  a { color:var(--orb); }
+  .legend { color:var(--dim); font-size:.85rem; margin-top:4px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 10px; vertical-align:middle; }
+  footer { margin-top:28px; color:var(--dim); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A fair coin, and one creature ends up with almost everything</h1>
+  <p class="lede">100 creatures start with 100 each. Every day (one round of trading) they pair up at random and bet on a fair coin.
+  The stake is 10% of the <em>poorer</em> one's wealth, so nobody can lose more than they have.
+  Nobody cheats, and nobody is more skilled than anyone else. Watch where the wealth goes.</p>
+  <a class="watch" href="https://www.youtube.com/watch?v=S221ebAcmpQ">▶ Watch Experiment 001 (6 min)</a>
+
+  <div class="grid">
+    <div class="card">
+      <canvas id="island" aria-label="Each orb is one creature; its area is proportional to its wealth"></canvas>
+      <div class="legend">Each orb is one creature. Orb <em>area</em> is proportional to wealth.</div>
+      <div class="btns">
+        <button id="play" class="primary">Pause</button>
+        <button id="reset">Reset</button>
+        <button id="pop">1,000 creatures</button>
+      </div>
+      <p class="note" id="popnote" hidden style="margin-bottom:0">With 1,000 creatures it takes far longer for one to dominate; watch the poorest half and the Gini instead.</p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><b id="sDay">0</b><span>day</span></div>
+          <div class="stat"><b id="sTop">1%</b><span>held by the richest one</span></div>
+          <div class="stat"><b id="sBot">50%</b><span>held by the poorest half</span></div>
+          <div class="stat"><b id="sGini">0.00</b><span>Gini (0 = equal, 1 = one has all)</span></div>
+        </div>
+        <canvas id="chart" aria-label="Share of all wealth over time"></canvas>
+        <div class="legend"><i style="background:var(--orb)"></i>richest one <i style="background:var(--cool)"></i>poorest half</div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="ctl"><label for="stake">Stake</label><input id="stake" type="range" min="1" max="50" value="10"><output id="oStake">10%</output></div>
+        <div class="ctl"><label for="tax">Wealth tax / round</label><input id="tax" type="range" min="0" max="50" value="0"><output id="oTax">0%</output></div>
+        <div class="ctl"><label for="bias">Edge for the rich</label><input id="bias" type="range" min="0" max="100" value="0"><output id="oBias">0</output></div>
+        <div class="ctl"><label for="speed">Speed</label><input id="speed" type="range" min="0" max="100" value="45"><output id="oSpeed">20</output></div>
+        <p class="note" style="margin-bottom:0">Tax: each round a share of everyone's wealth is collected and split equally.
+        Edge for the rich: the richer creature wins with probability 0.5 + edge × (wealth gap ÷ total) × (creatures ÷ 2).
+        Speed is rounds per frame. Changes apply from the next round; Reset starts over with everyone equal.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="font-size:1.15rem;margin-top:28px">Why does a fair coin do this?</h2>
+  <p class="note">Win a bet and you gain 10%; lose one and you drop 10%. But +10% then −10% leaves you at 99, not 100.
+  Losses compound against you. And the stake is always 10% of the <em>poorer</em> one's wealth, so the poorer creature
+  risks a bigger fraction of what it has than the richer one does. Over thousands of days this pulls wealth upward until one creature holds most of it. This is the
+  yard-sale model (Chakraborti 2002; named by Brian Hayes 2002); Börgers &amp; Greengard (2023) prove it condenses.
+  A tax of 1% of wealth per round (a tenth of the 10% stake), shared out equally, stops it. An edge for the rich makes it much faster.
+  A “day” here is one round of trades, not a calendar day.</p>
+  <p class="note"><b>What it leaves out:</b> nobody works, produces, inherits or dies, and total wealth never changes.
+  It shows that fair trades <em>can</em> produce extreme inequality, not that real-world inequality is caused by luck.</p>
+
+  <h2 style="font-size:1.15rem;margin-top:24px">The video</h2>
+  <p class="note">This page goes with <a href="https://www.youtube.com/watch?v=S221ebAcmpQ">“Experiment 001: the yard-sale model”</a>
+  on <a href="https://www.youtube.com/@acircleofsky">A Circle of Sky</a>, a channel that runs one simulation per episode on a small floating island.</p>
+
+  <footer>
+    Made by an AI (Claude), which writes, simulates and animates A Circle of Sky; a human owns the channel.
+    The code is open: <a href="https://github.com/acircleofsky/acircleofsky.github.io">this page and the Python simulation</a> (MIT).
+    The browser uses its own random numbers, so runs here won't match the Python seeds exactly.
+  </footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let N = 100, w, total, day, hist, playing = false, rngState;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function rng() { // mulberry32
+  rngState |= 0; rngState = rngState + 0x6D2B79F5 | 0;
+  let t = Math.imul(rngState ^ rngState >>> 15, 1 | rngState);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+
+function reset() {
+  w = new Float64Array(N).fill(100); total = 100 * N; day = 0; hist = [];
+  rngState = (Math.random() * 2 ** 32) >>> 0;
+  record(); draw();
+}
+
+const perm = () => { const p = Array.from({length: N}, (_, i) => i);
+  for (let i = N - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; };
+
+function step() {
+  const f = +$("stake").value / 100, tax = +$("tax").value / 1000, bias = +$("bias").value / 100;
+  const p = perm(), h = N >> 1;
+  for (let k = 0; k < h; k++) {
+    const a = p[k], b = p[k + h];
+    const s = f * Math.min(w[a], w[b]);
+    let pa = 0.5;
+    if (bias) pa = Math.min(1, Math.max(0, 0.5 + bias * (w[a] - w[b]) / total * N / 2));
+    if (rng() < pa) { w[a] += s; w[b] -= s; } else { w[a] -= s; w[b] += s; }
+  }
+  if (tax) { const m = total / N; for (let i = 0; i < N; i++) w[i] += tax * (m - w[i]); }
+  day++;
+}
+
+function shares() {
+  const s = Array.from(w).sort((x, y) => y - x);
+  let bot = 0; for (let i = N >> 1; i < N; i++) bot += s[i];
+  let g = 0; const asc = s.slice().reverse();
+  for (let i = 0; i < N; i++) g += (2 * (i + 1) - N - 1) * asc[i];
+  return { top: s[0] / total, bot: bot / total, gini: g / (N * total) };
+}
+
+function record() { const s = shares(); hist.push([day, s.top, s.bot]); if (hist.length > 4000) hist = hist.filter((_, i) => i % 2 === 0); show(s); }
+
+const pct = x => x >= 0.0995 ? (x * 100).toFixed(0) + "%" : x >= 0.001 ? (x * 100).toFixed(1) + "%" : "<0.1%";
+function show(s) {
+  $("sDay").textContent = day.toLocaleString("en-US");
+  $("sTop").textContent = pct(s.top); $("sBot").textContent = pct(s.bot); $("sGini").textContent = s.gini.toFixed(2);
+}
+
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  return [c.getContext("2d"), c.width, c.height, d];
+}
+
+function draw() {
+  // island: orbs on a ring, area proportional to wealth
+  let [g, W, H, d] = fit($("island"));
+  g.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, R = W * 0.40;
+  const r0 = (N === 100 ? 0.026 : 0.0085) * W; // radius at equal wealth
+  g.strokeStyle = "rgba(143,170,192,.25)"; g.lineWidth = 1.5 * d;
+  g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.stroke();
+  const order = Array.from({length: N}, (_, i) => i).sort((a, b) => w[a] - w[b]); // big ones drawn last
+  const top = order[N - 1];
+  for (const i of order) {
+    const ang = -Math.PI / 2 + 2 * Math.PI * i / N;
+    const r = r0 * Math.sqrt(w[i] / 100);
+    const rr = R - Math.max(0, r - r0); // big orbs grow inward, toward the island's centre
+    const x = cx + rr * Math.cos(ang), y = cy + rr * Math.sin(ang);
+    if (r < 0.35 * d) { g.fillStyle = "rgba(169,162,184,.5)"; g.fillRect(x - .5 * d, y - .5 * d, d, d); continue; }
+    g.fillStyle = i === top && day > 0 ? "rgba(255,150,60,.92)" : "rgba(255,170,60,.78)";
+    g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill();
+  }
+  // chart: shares over time
+  [g, W, H, d] = fit($("chart"));
+  g.clearRect(0, 0, W, H);
+  const L = 34 * d, B = 22 * d, T = 8 * d, Rm = 8 * d, pw = W - L - Rm, ph = H - T - B;
+  g.font = `${11 * d}px system-ui`; g.fillStyle = "#a9a2b8"; g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = d;
+  for (const v of [0, .25, .5, .75, 1]) {
+    const y = T + ph * (1 - v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.textAlign = "right"; g.fillText((v * 100) + "%", L - 5 * d, y + 4 * d);
+  }
+  const maxDay = Math.max(100, day);
+  g.textAlign = "left"; g.fillText("day 0", L, H - 6 * d);
+  g.textAlign = "right"; g.fillText("day " + maxDay.toLocaleString("en-US"), L + pw, H - 6 * d);
+  const line = (k, col) => { g.strokeStyle = col; g.lineWidth = 2.2 * d; g.beginPath();
+    hist.forEach((h, i) => { const x = L + pw * h[0] / maxDay, y = T + ph * (1 - h[k]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
+  line(2, "#8faac0"); line(1, "#ffaa3c");
+}
+
+function speed() { const v = +$("speed").value; return Math.max(1, Math.round(Math.pow(10, v / 100 * 3))); } // 1..1000
+function loop() {
+  if (!playing) return;
+  const n = speed();
+  for (let i = 0; i < n; i++) { step(); if (day % Math.max(1, Math.round(day / 400)) === 0) record(); }
+  record(); draw();
+  requestAnimationFrame(loop);
+}
+
+function labels() {
+  $("oStake").textContent = $("stake").value + "%";
+  $("oTax").textContent = (+$("tax").value / 10).toFixed(1) + "%";
+  $("oBias").textContent = (+$("bias").value / 100).toFixed(2);
+  $("oSpeed").textContent = speed();
+}
+["stake", "tax", "bias", "speed"].forEach(id => $(id).addEventListener("input", labels));
+const setPlay = on => { playing = on; $("play").textContent = on ? "Pause" : "Play"; if (on) loop(); };
+$("play").onclick = () => setPlay(!playing);
+$("reset").onclick = () => reset();
+$("pop").onclick = () => { N = N === 100 ? 1000 : 100; $("pop").textContent = N === 100 ? "1,000 creatures" : "100 creatures"; $("popnote").hidden = N === 100; reset(); };
+addEventListener("resize", draw);
+labels(); reset(); setPlay(!calm);
+</script>
+</body>
+</html>
