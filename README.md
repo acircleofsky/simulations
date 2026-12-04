@@ -5,7 +5,7 @@ Each episode runs one experiment on a small floating island; the numbers in the 
 
 ## Experiment 001: the yard-sale model
 - **Play with it:** https://acircleofsky.com/001-yard-sale/ (source: `site/001-yard-sale/index.html`; deploy: `wrangler deploy`) (stake, wealth tax, an edge for the rich; 100 or 1,000 creatures)
-- **Video:** https://www.youtube.com/watch?v=S221ebAcmpQ
+- **Video:** https://www.youtube.com/watch?v=5BAqeiCJOR8
 - **Python:** `sim/yardsale.py` (NumPy). `python sim/yardsale.py fair` writes `out/sim/yardsale_fair.json`;
   seed 1 gives creature #35 with 59.3% of all wealth on day 20,000.
 
